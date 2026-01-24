@@ -1,0 +1,58 @@
+# Transaction entry fixtures
+
+# Salary credit transaction entries
+salary_bank_debit:
+  id: 1
+  txn_id: 1
+  account_id: 1
+  amount: 10000000
+  entry_type: debit
+  created_at: <%= Time.now - 5.days %>
+  updated_at: <%= Time.now - 5.days %>
+
+salary_income_credit:
+  id: 2
+  txn_id: 1
+  account_id: 4
+  amount: 10000000
+  entry_type: credit
+  created_at: <%= Time.now - 5.days %>
+  updated_at: <%= Time.now - 5.days %>
+
+# Grocery purchase entries
+grocery_expense_debit:
+  id: 3
+  txn_id: 2
+  account_id: 5
+  amount: 150000
+  entry_type: debit
+  created_at: <%= Time.now - 3.days %>
+  updated_at: <%= Time.now - 3.days %>
+
+grocery_bank_credit:
+  id: 4
+  txn_id: 2
+  account_id: 1
+  amount: 150000
+  entry_type: credit
+  created_at: <%= Time.now - 3.days %>
+  updated_at: <%= Time.now - 3.days %>
+
+# Coffee expense entries
+coffee_expense_debit:
+  id: 5
+  txn_id: 3
+  account_id: 6
+  amount: 35000
+  entry_type: debit
+  created_at: <%= Time.now - 1.day %>
+  updated_at: <%= Time.now - 1.day %>
+
+coffee_cash_credit:
+  id: 6
+  txn_id: 3
+  account_id: 3
+  amount: 35000
+  entry_type: credit
+  created_at: <%= Time.now - 1.day %>
+  updated_at: <%= Time.now - 1.day %>

@@ -1,0 +1,184 @@
+<% content_for(:title) { "Income Statement" } %>
+
+<%
+  # Helper method to format amount from paise to INR
+  def format_inr(amount_in_paise)
+    amount = amount_in_paise / 100.0
+    number_with_precision(amount, precision: 2, delimiter: ',')
+  end
+
+  # Helper method to get color class based on amount
+  def amount_color_class(amount)
+    if amount > 0
+      'text-green-600'
+    elsif amount < 0
+      'text-red-600'
+    else
+      'text-gray-600'
+    end
+  end
+%>
+
+<div class="w-full max-w-4xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">Income Statement</h1>
+    <%= link_to "Back to Reports", reports_path, class: "text-blue-600 hover:text-blue-800" %>
+  </div>
+
+  <!-- Date Range Form -->
+  <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4">Select Date Range</h2>
+    <%= form_with url: income_statement_reports_path, method: :get, local: true, class: "flex flex-wrap items-end gap-4" do |f| %>
+      <div class="flex-1 min-w-48">
+        <label for="start_date" class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+        <input type="date" name="start_date" id="start_date" value="<%= @start_date %>"
+               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+      </div>
+      <div class="flex-1 min-w-48">
+        <label for="end_date" class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+        <input type="date" name="end_date" id="end_date" value="<%= @end_date %>"
+               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+      </div>
+      <div>
+        <button type="submit" class="px-6 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+          Generate Report
+        </button>
+      </div>
+    <% end %>
+  </div>
+
+  <p class="text-gray-600 mb-6">
+    Period: <%= @report[:period][:start_date].strftime('%B %d, %Y') %> to <%= @report[:period][:end_date].strftime('%B %d, %Y') %>
+  </p>
+
+  <!-- Net Income Card -->
+  <div class="<%= @report[:net_income] >= 0 ? 'bg-gradient-to-r from-green-500 to-green-600' : 'bg-gradient-to-r from-red-500 to-red-600' %> rounded-lg shadow-lg p-6 mb-8 text-white">
+    <h2 class="text-lg font-medium opacity-90 mb-2">
+      <%= @report[:net_income] >= 0 ? 'Net Income' : 'Net Loss' %>
+    </h2>
+    <p class="text-4xl font-bold">
+      INR <%= format_inr(@report[:net_income].abs) %>
+    </p>
+    <p class="text-sm opacity-75 mt-2">Income - Expenses</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Income Section -->
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="bg-green-50 px-6 py-4 border-b border-green-100">
+        <h2 class="text-xl font-semibold text-green-800">Income</h2>
+      </div>
+      <div class="p-6">
+        <% if @report[:income][:accounts].any? %>
+          <table class="w-full">
+            <tbody>
+              <% @report[:income][:accounts].each do |account| %>
+                <tr class="border-b border-gray-100 last:border-0">
+                  <td class="py-3 text-gray-700"><%= account[:name] %></td>
+                  <td class="py-3 text-right font-medium text-green-600">
+                    INR <%= format_inr(account[:balance]) %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-green-200">
+                <td class="py-3 font-semibold text-gray-800">Total Income</td>
+                <td class="py-3 text-right font-bold text-green-600">
+                  INR <%= format_inr(@report[:income][:total]) %>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        <% else %>
+          <p class="text-gray-500 italic">No income recorded for this period</p>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Expenses Section -->
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="bg-red-50 px-6 py-4 border-b border-red-100">
+        <h2 class="text-xl font-semibold text-red-800">Expenses</h2>
+      </div>
+      <div class="p-6">
+        <% if @report[:expenses][:accounts].any? %>
+          <table class="w-full">
+            <tbody>
+              <% @report[:expenses][:accounts].each do |account| %>
+                <tr class="border-b border-gray-100 last:border-0">
+                  <td class="py-3 text-gray-700"><%= account[:name] %></td>
+                  <td class="py-3 text-right font-medium text-red-600">
+                    INR <%= format_inr(account[:balance]) %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-red-200">
+                <td class="py-3 font-semibold text-gray-800">Total Expenses</td>
+                <td class="py-3 text-right font-bold text-red-600">
+                  INR <%= format_inr(@report[:expenses][:total]) %>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        <% else %>
+          <p class="text-gray-500 italic">No expenses recorded for this period</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Table -->
+  <div class="bg-white rounded-lg shadow-md overflow-hidden mt-6">
+    <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+      <h2 class="text-xl font-semibold text-gray-800">Summary</h2>
+    </div>
+    <div class="p-6">
+      <table class="w-full">
+        <tbody>
+          <tr class="border-b border-gray-100">
+            <td class="py-3 text-gray-700">Total Income</td>
+            <td class="py-3 text-right font-medium text-green-600">
+              INR <%= format_inr(@report[:income][:total]) %>
+            </td>
+          </tr>
+          <tr class="border-b border-gray-100">
+            <td class="py-3 text-gray-700">Total Expenses</td>
+            <td class="py-3 text-right font-medium text-red-600">
+              (INR <%= format_inr(@report[:expenses][:total]) %>)
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="border-t-2 border-gray-200">
+            <td class="py-3 font-bold text-gray-800">
+              <%= @report[:net_income] >= 0 ? 'Net Income' : 'Net Loss' %>
+            </td>
+            <td class="py-3 text-right font-bold text-xl <%= amount_color_class(@report[:net_income]) %>">
+              INR <%= format_inr(@report[:net_income]) %>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Quick Date Filters -->
+  <div class="mt-6 flex flex-wrap gap-2">
+    <span class="text-sm text-gray-600 mr-2">Quick filters:</span>
+    <%= link_to "This Month",
+        income_statement_reports_path(start_date: Date.current.beginning_of_month, end_date: Date.current),
+        class: "px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-full text-gray-700" %>
+    <%= link_to "Last Month",
+        income_statement_reports_path(start_date: 1.month.ago.beginning_of_month, end_date: 1.month.ago.end_of_month),
+        class: "px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-full text-gray-700" %>
+    <%= link_to "This Quarter",
+        income_statement_reports_path(start_date: Date.current.beginning_of_quarter, end_date: Date.current),
+        class: "px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-full text-gray-700" %>
+    <%= link_to "This Year",
+        income_statement_reports_path(start_date: Date.current.beginning_of_year, end_date: Date.current),
+        class: "px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-full text-gray-700" %>
+  </div>
+</div>

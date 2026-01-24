@@ -1,0 +1,25 @@
+# Transaction fixtures
+
+salary_credit:
+  id: 1
+  date: <%= Date.today - 5.days %>
+  description: January 2024 Salary
+  notes: Monthly salary payment
+  reference_number: SAL2024001
+  created_at: <%= Time.now - 5.days %>
+  updated_at: <%= Time.now - 5.days %>
+
+grocery_purchase:
+  id: 2
+  date: <%= Date.today - 3.days %>
+  description: Weekly groceries
+  notes: Vegetables and fruits from local market
+  created_at: <%= Time.now - 3.days %>
+  updated_at: <%= Time.now - 3.days %>
+
+coffee_expense:
+  id: 3
+  date: <%= Date.today - 1.day %>
+  description: Coffee shop visit
+  created_at: <%= Time.now - 1.day %>
+  updated_at: <%= Time.now - 1.day %>

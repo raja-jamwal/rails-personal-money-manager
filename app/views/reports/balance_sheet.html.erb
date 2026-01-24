@@ -1,0 +1,149 @@
+<% content_for(:title) { "Balance Sheet" } %>
+
+<%
+  # Helper method to format amount from paise to INR
+  def format_inr(amount_in_paise)
+    amount = amount_in_paise / 100.0
+    number_with_precision(amount, precision: 2, delimiter: ',')
+  end
+
+  # Helper method to get color class based on amount
+  def amount_color_class(amount)
+    if amount > 0
+      'text-green-600'
+    elsif amount < 0
+      'text-red-600'
+    else
+      'text-gray-600'
+    end
+  end
+%>
+
+<div class="w-full max-w-4xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">Balance Sheet</h1>
+    <%= link_to "Back to Reports", reports_path, class: "text-blue-600 hover:text-blue-800" %>
+  </div>
+
+  <p class="text-gray-600 mb-6">As of <%= Date.current.strftime('%B %d, %Y') %></p>
+
+  <!-- Net Worth Card -->
+  <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg shadow-lg p-6 mb-8 text-white">
+    <h2 class="text-lg font-medium opacity-90 mb-2">Net Worth</h2>
+    <p class="text-4xl font-bold <%= @report[:net_worth] >= 0 ? '' : 'text-red-200' %>">
+      INR <%= format_inr(@report[:net_worth]) %>
+    </p>
+    <p class="text-sm opacity-75 mt-2">Assets - Liabilities</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Assets Section -->
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="bg-green-50 px-6 py-4 border-b border-green-100">
+        <h2 class="text-xl font-semibold text-green-800">Assets</h2>
+      </div>
+      <div class="p-6">
+        <% if @report[:assets][:accounts].any? %>
+          <table class="w-full">
+            <tbody>
+              <% @report[:assets][:accounts].each do |account| %>
+                <tr class="border-b border-gray-100 last:border-0">
+                  <td class="py-3 text-gray-700"><%= account[:name] %></td>
+                  <td class="py-3 text-right font-medium <%= amount_color_class(account[:balance]) %>">
+                    INR <%= format_inr(account[:balance]) %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-green-200">
+                <td class="py-3 font-semibold text-gray-800">Total Assets</td>
+                <td class="py-3 text-right font-bold text-green-600">
+                  INR <%= format_inr(@report[:assets][:total]) %>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        <% else %>
+          <p class="text-gray-500 italic">No asset accounts found</p>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Liabilities Section -->
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="bg-red-50 px-6 py-4 border-b border-red-100">
+        <h2 class="text-xl font-semibold text-red-800">Liabilities</h2>
+      </div>
+      <div class="p-6">
+        <% if @report[:liabilities][:accounts].any? %>
+          <table class="w-full">
+            <tbody>
+              <% @report[:liabilities][:accounts].each do |account| %>
+                <tr class="border-b border-gray-100 last:border-0">
+                  <td class="py-3 text-gray-700"><%= account[:name] %></td>
+                  <td class="py-3 text-right font-medium <%= amount_color_class(account[:balance]) %>">
+                    INR <%= format_inr(account[:balance]) %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-red-200">
+                <td class="py-3 font-semibold text-gray-800">Total Liabilities</td>
+                <td class="py-3 text-right font-bold text-red-600">
+                  INR <%= format_inr(@report[:liabilities][:total]) %>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        <% else %>
+          <p class="text-gray-500 italic">No liability accounts found</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equity Section -->
+  <div class="bg-white rounded-lg shadow-md overflow-hidden mt-6">
+    <div class="bg-purple-50 px-6 py-4 border-b border-purple-100">
+      <h2 class="text-xl font-semibold text-purple-800">Equity</h2>
+    </div>
+    <div class="p-6">
+      <% if @report[:equity][:accounts].any? %>
+        <table class="w-full">
+          <tbody>
+            <% @report[:equity][:accounts].each do |account| %>
+              <tr class="border-b border-gray-100 last:border-0">
+                <td class="py-3 text-gray-700"><%= account[:name] %></td>
+                <td class="py-3 text-right font-medium <%= amount_color_class(account[:balance]) %>">
+                  INR <%= format_inr(account[:balance]) %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-purple-200">
+              <td class="py-3 font-semibold text-gray-800">Total Equity</td>
+              <td class="py-3 text-right font-bold text-purple-600">
+                INR <%= format_inr(@report[:equity][:total]) %>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      <% else %>
+        <p class="text-gray-500 italic">No equity accounts found</p>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Balance Verification -->
+  <div class="mt-6 bg-gray-50 rounded-lg p-4 text-sm text-gray-600">
+    <p class="font-medium">Accounting Equation: Assets = Liabilities + Equity</p>
+    <p class="mt-1">
+      <%= format_inr(@report[:assets][:total]) %> =
+      <%= format_inr(@report[:liabilities][:total]) %> +
+      <%= format_inr(@report[:equity][:total]) %>
+    </p>
+  </div>
+</div>

@@ -64,3 +64,9 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
 end
+
+# MCP (Model Context Protocol) server for AI integration
+gem "fast-mcp"
+
+# Tailwind CSS for styling
+gem "tailwindcss-rails"

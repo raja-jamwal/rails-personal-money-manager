@@ -1,0 +1,116 @@
+<% content_for(:title) { "Trial Balance" } %>
+
+<%
+  # Helper method to format amount from paise to INR
+  def format_inr(amount_in_paise)
+    amount = amount_in_paise / 100.0
+    number_with_precision(amount, precision: 2, delimiter: ',')
+  end
+%>
+
+<div class="w-full max-w-4xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">Trial Balance</h1>
+    <%= link_to "Back to Reports", reports_path, class: "text-blue-600 hover:text-blue-800" %>
+  </div>
+
+  <p class="text-gray-600 mb-6">As of <%= Date.current.strftime('%B %d, %Y') %></p>
+
+  <!-- Balance Status Card -->
+  <div class="<%= @report[:totals][:is_balanced] ? 'bg-gradient-to-r from-green-500 to-green-600' : 'bg-gradient-to-r from-red-500 to-red-600' %> rounded-lg shadow-lg p-6 mb-8 text-white">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-lg font-medium opacity-90 mb-2">Balance Status</h2>
+        <p class="text-2xl font-bold">
+          <%= @report[:totals][:is_balanced] ? 'Books are Balanced' : 'Books are NOT Balanced' %>
+        </p>
+        <% unless @report[:totals][:is_balanced] %>
+          <p class="text-sm opacity-75 mt-2">Difference: INR <%= format_inr(@report[:totals][:difference].abs) %></p>
+        <% end %>
+      </div>
+      <div class="text-right">
+        <% if @report[:totals][:is_balanced] %>
+          <svg class="w-16 h-16 opacity-75" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+          </svg>
+        <% else %>
+          <svg class="w-16 h-16 opacity-75" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+          </svg>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trial Balance Table -->
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="bg-purple-50 px-6 py-4 border-b border-purple-100">
+      <h2 class="text-xl font-semibold text-purple-800">Account Balances</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Account Name</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Debit</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Credit</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% if @report[:accounts].any? %>
+            <% current_type = nil %>
+            <% @report[:accounts].each do |account| %>
+              <% if account[:type] != current_type %>
+                <% current_type = account[:type] %>
+                <tr class="bg-gray-100">
+                  <td colspan="4" class="px-6 py-2 text-sm font-semibold text-gray-700"><%= current_type %></td>
+                </tr>
+              <% end %>
+              <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 pl-10"><%= account[:name] %></td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"><%= account[:type] %></td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-medium">
+                  <% if account[:debit_balance] > 0 %>
+                    <span class="text-blue-600">INR <%= format_inr(account[:debit_balance]) %></span>
+                  <% else %>
+                    <span class="text-gray-400">-</span>
+                  <% end %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-medium">
+                  <% if account[:credit_balance] > 0 %>
+                    <span class="text-purple-600">INR <%= format_inr(account[:credit_balance]) %></span>
+                  <% else %>
+                    <span class="text-gray-400">-</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          <% else %>
+            <tr>
+              <td colspan="4" class="px-6 py-8 text-center text-gray-500 italic">No accounts with activity found</td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot class="bg-gray-50 border-t-2 border-gray-300">
+          <tr class="font-bold">
+            <td class="px-6 py-4 text-gray-800">Totals</td>
+            <td></td>
+            <td class="px-6 py-4 text-right text-blue-600">INR <%= format_inr(@report[:totals][:total_debits]) %></td>
+            <td class="px-6 py-4 text-right text-purple-600">INR <%= format_inr(@report[:totals][:total_credits]) %></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Explanation -->
+  <div class="mt-6 bg-gray-50 rounded-lg p-4 text-sm text-gray-600">
+    <h3 class="font-semibold text-gray-800 mb-2">About Trial Balance</h3>
+    <p>A trial balance lists all accounts and their balances at a point in time. In double-entry bookkeeping, total debits must equal total credits. If they do not match, there may be an error in the accounting records.</p>
+    <ul class="mt-2 list-disc list-inside">
+      <li><strong>Debit-normal accounts</strong> (Assets, Expenses): Show positive balance in Debit column</li>
+      <li><strong>Credit-normal accounts</strong> (Liabilities, Income, Equity): Show positive balance in Credit column</li>
+    </ul>
+  </div>
+</div>

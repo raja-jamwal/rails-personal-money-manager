@@ -1,0 +1,163 @@
+<% content_for(:title) { "Dashboard - Personal Money Manager" } %>
+
+<div class="w-full max-w-6xl mx-auto">
+  <!-- Header -->
+  <header class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">Personal Money Manager</h1>
+    <p class="text-gray-600 mt-1">Your financial overview at a glance</p>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="mb-8 flex flex-wrap gap-2">
+    <%= link_to "Dashboard", root_path, class: "px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors" %>
+    <%= link_to "Accounts", accounts_path, class: "px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors" %>
+    <%= link_to "Transactions", transactions_path, class: "px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors" %>
+    <%= link_to "Reports", reports_path, class: "px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors" %>
+  </nav>
+
+  <!-- Net Worth Card (Prominent) -->
+  <div class="mb-8">
+    <div class="bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl shadow-lg p-8 text-white">
+      <h2 class="text-lg font-medium opacity-90 mb-2">Net Worth</h2>
+      <p class="text-4xl font-bold mb-4">
+        <span class="<%= @net_worth >= 0 ? '' : 'text-red-200' %>">
+          INR <%= format_amount(@net_worth) %>
+        </span>
+      </p>
+      <div class="flex flex-wrap gap-8 mt-4 text-sm opacity-90">
+        <div>
+          <span class="block text-blue-200">Total Assets</span>
+          <span class="text-xl font-semibold">INR <%= format_amount(@total_assets) %></span>
+        </div>
+        <div>
+          <span class="block text-blue-200">Total Liabilities</span>
+          <span class="text-xl font-semibold">INR <%= format_amount(@total_liabilities) %></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Stats Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <!-- Income Card -->
+    <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Income This Month</p>
+          <p class="text-2xl font-bold text-green-600 mt-1">INR <%= format_amount(@total_income) %></p>
+        </div>
+        <div class="bg-green-100 rounded-full p-3">
+          <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"></path>
+          </svg>
+        </div>
+      </div>
+      <p class="text-xs text-gray-400 mt-2">
+        <%= @current_month_start.strftime('%B %Y') %>
+      </p>
+    </div>
+
+    <!-- Expenses Card -->
+    <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Expenses This Month</p>
+          <p class="text-2xl font-bold text-red-600 mt-1">INR <%= format_amount(@total_expenses) %></p>
+        </div>
+        <div class="bg-red-100 rounded-full p-3">
+          <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"></path>
+          </svg>
+        </div>
+      </div>
+      <p class="text-xs text-gray-400 mt-2">
+        <%= @current_month_start.strftime('%B %Y') %>
+      </p>
+    </div>
+  </div>
+
+  <!-- Recent Transactions -->
+  <div class="bg-white rounded-xl shadow-md border border-gray-100">
+    <div class="px-6 py-4 border-b border-gray-100">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-900">Recent Transactions</h2>
+        <%= link_to "View All", transactions_path, class: "text-sm text-blue-600 hover:text-blue-800 font-medium" %>
+      </div>
+    </div>
+
+    <% if @recent_transactions.any? %>
+      <div class="divide-y divide-gray-100">
+        <% @recent_transactions.each do |txn| %>
+          <div class="px-6 py-4 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center justify-between">
+              <div class="flex-1">
+                <p class="font-medium text-gray-900"><%= txn.description %></p>
+                <p class="text-sm text-gray-500 mt-1">
+                  <%= txn.date.strftime('%b %d, %Y') %>
+                  <span class="mx-2">|</span>
+                  <% txn.entries.each_with_index do |entry, idx| %>
+                    <span class="<%= entry.debit? ? 'text-gray-600' : 'text-gray-600' %>">
+                      <%= entry.account.name %><%= ' / ' unless idx == txn.entries.size - 1 %>
+                    </span>
+                  <% end %>
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="font-semibold text-gray-900">
+                  INR <%= format_amount(txn.amount) %>
+                </p>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="px-6 py-12 text-center">
+        <svg class="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+        </svg>
+        <p class="text-gray-500">No transactions yet</p>
+        <p class="text-sm text-gray-400 mt-1">Start by adding your first transaction</p>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+    <%= link_to new_transaction_path, class: "bg-white rounded-lg shadow-sm border border-gray-100 p-4 text-center hover:shadow-md transition-shadow" do %>
+      <div class="bg-blue-100 rounded-full w-10 h-10 flex items-center justify-center mx-auto mb-2">
+        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+        </svg>
+      </div>
+      <span class="text-sm font-medium text-gray-700">New Transaction</span>
+    <% end %>
+
+    <%= link_to new_account_path, class: "bg-white rounded-lg shadow-sm border border-gray-100 p-4 text-center hover:shadow-md transition-shadow" do %>
+      <div class="bg-green-100 rounded-full w-10 h-10 flex items-center justify-center mx-auto mb-2">
+        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+        </svg>
+      </div>
+      <span class="text-sm font-medium text-gray-700">New Account</span>
+    <% end %>
+
+    <%= link_to reports_path, class: "bg-white rounded-lg shadow-sm border border-gray-100 p-4 text-center hover:shadow-md transition-shadow" do %>
+      <div class="bg-purple-100 rounded-full w-10 h-10 flex items-center justify-center mx-auto mb-2">
+        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+        </svg>
+      </div>
+      <span class="text-sm font-medium text-gray-700">View Reports</span>
+    <% end %>
+
+    <%= link_to accounts_path, class: "bg-white rounded-lg shadow-sm border border-gray-100 p-4 text-center hover:shadow-md transition-shadow" do %>
+      <div class="bg-orange-100 rounded-full w-10 h-10 flex items-center justify-center mx-auto mb-2">
+        <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+        </svg>
+      </div>
+      <span class="text-sm font-medium text-gray-700">All Accounts</span>
+    <% end %>
+  </div>
+</div>

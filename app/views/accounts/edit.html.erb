@@ -1,0 +1,93 @@
+<%# Edit account view %>
+<% content_for :title, "Edit #{@account.name} | Money Manager" %>
+
+<div class="w-full max-w-2xl mx-auto">
+  <%# Breadcrumb %>
+  <nav class="flex mb-6" aria-label="Breadcrumb">
+    <ol class="inline-flex items-center space-x-1 md:space-x-3">
+      <li class="inline-flex items-center">
+        <%= link_to root_path, class: "inline-flex items-center text-sm font-medium text-gray-500 hover:text-blue-600" do %>
+          <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+          </svg>
+          Home
+        <% end %>
+      </li>
+      <li>
+        <div class="flex items-center">
+          <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
+          </svg>
+          <%= link_to "Accounts", accounts_path, class: "ml-1 text-sm font-medium text-gray-500 hover:text-blue-600 md:ml-2" %>
+        </div>
+      </li>
+      <li>
+        <div class="flex items-center">
+          <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
+          </svg>
+          <%= link_to @account.name, account_path(@account), class: "ml-1 text-sm font-medium text-gray-500 hover:text-blue-600 md:ml-2 truncate max-w-xs" %>
+        </div>
+      </li>
+      <li aria-current="page">
+        <div class="flex items-center">
+          <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
+          </svg>
+          <span class="ml-1 text-sm font-medium text-gray-700 md:ml-2">Edit</span>
+        </div>
+      </li>
+    </ol>
+  </nav>
+
+  <%# Flash messages %>
+  <% if alert %>
+    <div class="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <svg class="h-5 w-5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <p class="ml-3 text-sm text-red-700"><%= alert %></p>
+      </div>
+    </div>
+  <% end %>
+
+  <%# Form Card %>
+  <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+    <div class="px-6 py-4 border-b border-gray-200">
+      <div class="flex items-center">
+        <h1 class="text-xl font-semibold text-gray-900">Edit Account</h1>
+        <span class="ml-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium <%= account_type_badge_classes(@account.account_type.name) %>">
+          <%= @account.account_type.name %>
+        </span>
+      </div>
+      <p class="mt-1 text-sm text-gray-500">Update account information for "<%= @account.name %>"</p>
+    </div>
+
+    <div class="p-6">
+      <%= render 'form', account: @account %>
+    </div>
+  </div>
+
+  <%# Danger Zone %>
+  <% if @account.is_active %>
+    <div class="mt-6 bg-white rounded-lg shadow-sm border border-red-200">
+      <div class="px-6 py-4 border-b border-red-200 bg-red-50">
+        <h2 class="text-lg font-semibold text-red-900">Danger Zone</h2>
+      </div>
+      <div class="p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-medium text-gray-900">Deactivate this account</h3>
+            <p class="text-sm text-gray-500">The account will be hidden but all transaction history will be preserved.</p>
+          </div>
+          <%= button_to account_path(@account), method: :delete, data: { turbo_confirm: "Are you sure you want to deactivate this account? The account will be hidden but transaction history will be preserved." }, class: "inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500" do %>
+            Deactivate Account
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

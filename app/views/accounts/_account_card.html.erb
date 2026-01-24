@@ -1,0 +1,44 @@
+<%# Account card partial - displays a single account in a card format %>
+<%# Local variables: account (required) %>
+
+<div class="bg-white rounded-lg shadow-sm border border-gray-200 border-l-4 <%= account_card_border_classes(account.account_type.name) %> hover:shadow-md transition-shadow duration-200">
+  <div class="p-4">
+    <div class="flex justify-between items-start">
+      <div class="flex-1 min-w-0">
+        <%= link_to account_path(account), class: "group" do %>
+          <h3 class="text-lg font-semibold text-gray-900 group-hover:text-blue-600 truncate">
+            <%= account.name %>
+          </h3>
+        <% end %>
+        <% if account.description.present? %>
+          <p class="text-sm text-gray-500 mt-1 line-clamp-2"><%= account.description %></p>
+        <% end %>
+      </div>
+      <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium <%= account_type_badge_classes(account.account_type.name) %>">
+        <%= account.account_type.name %>
+      </span>
+    </div>
+
+    <div class="mt-4 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-gray-500 uppercase tracking-wide">Balance</p>
+        <p class="text-xl font-bold <%= account.balance >= 0 ? 'text-gray-900' : 'text-red-600' %>">
+          <%= format_amount(account.balance, account.currency) %>
+        </p>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <%= link_to edit_account_path(account), class: "p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors", title: "Edit" do %>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+          </svg>
+        <% end %>
+        <%= link_to account_path(account), class: "p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors", title: "View Details" do %>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

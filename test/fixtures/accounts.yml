@@ -1,0 +1,81 @@
+# Account fixtures
+
+hdfc_bank:
+  id: 1
+  name: HDFC Bank Account
+  description: Primary savings account
+  account_type_id: 1
+  currency: INR
+  is_active: true
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+icici_credit_card:
+  id: 2
+  name: ICICI Credit Card
+  description: Main credit card
+  account_type_id: 2
+  currency: INR
+  is_active: true
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+cash:
+  id: 3
+  name: Cash
+  description: Physical cash
+  account_type_id: 1
+  currency: INR
+  is_active: true
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+salary:
+  id: 4
+  name: Salary
+  description: Employment income
+  account_type_id: 4
+  currency: INR
+  is_active: true
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+groceries:
+  id: 5
+  name: Groceries
+  description: Food expenses
+  account_type_id: 5
+  currency: INR
+  is_active: true
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+dining:
+  id: 6
+  name: Dining Out
+  description: Restaurant expenses
+  account_type_id: 5
+  currency: INR
+  is_active: true
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+opening_balance_equity:
+  id: 7
+  name: Opening Balance Equity
+  description: For initial balances
+  account_type_id: 3
+  currency: INR
+  is_active: true
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+inactive_account:
+  id: 8
+  name: Old Savings
+  description: Closed account
+  account_type_id: 1
+  currency: INR
+  is_active: false
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>

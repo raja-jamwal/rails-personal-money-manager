@@ -1,0 +1,41 @@
+# Account type fixtures
+
+asset:
+  id: 1
+  name: Asset
+  normal_balance: debit
+  classification: balance_sheet
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+liability:
+  id: 2
+  name: Liability
+  normal_balance: credit
+  classification: balance_sheet
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+equity:
+  id: 3
+  name: Equity
+  normal_balance: credit
+  classification: balance_sheet
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+income:
+  id: 4
+  name: Income
+  normal_balance: credit
+  classification: income_statement
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>
+
+expense:
+  id: 5
+  name: Expense
+  normal_balance: debit
+  classification: income_statement
+  created_at: <%= Time.now %>
+  updated_at: <%= Time.now %>

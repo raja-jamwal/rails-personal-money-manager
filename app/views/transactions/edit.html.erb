@@ -1,0 +1,199 @@
+<%# Edit transaction view %>
+<% content_for :title, "Edit Transaction | Money Manager" %>
+
+<div class="w-full max-w-4xl mx-auto">
+  <%# Header with Breadcrumb %>
+  <div class="mb-6">
+    <nav class="flex mb-4" aria-label="Breadcrumb">
+      <ol class="inline-flex items-center space-x-1 md:space-x-3">
+        <li class="inline-flex items-center">
+          <%= link_to root_path, class: "inline-flex items-center text-sm font-medium text-gray-500 hover:text-blue-600" do %>
+            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+            </svg>
+            Home
+          <% end %>
+        </li>
+        <li>
+          <div class="flex items-center">
+            <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
+            </svg>
+            <%= link_to "Transactions", transactions_path, class: "ml-1 text-sm font-medium text-gray-500 hover:text-blue-600 md:ml-2" %>
+          </div>
+        </li>
+        <li>
+          <div class="flex items-center">
+            <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
+            </svg>
+            <%= link_to @transaction.description, transaction_path(@transaction), class: "ml-1 text-sm font-medium text-gray-500 hover:text-blue-600 md:ml-2 truncate max-w-xs" %>
+          </div>
+        </li>
+        <li aria-current="page">
+          <div class="flex items-center">
+            <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
+            </svg>
+            <span class="ml-1 text-sm font-medium text-gray-700 md:ml-2">Edit</span>
+          </div>
+        </li>
+      </ol>
+    </nav>
+
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Edit Transaction</h1>
+      <p class="mt-1 text-sm text-gray-500">Update transaction details (entries are immutable)</p>
+    </div>
+  </div>
+
+  <% if alert %>
+    <div class="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <svg class="h-5 w-5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <p class="ml-3 text-sm text-red-700"><%= alert %></p>
+      </div>
+    </div>
+  <% end %>
+
+  <%= form_with model: @transaction, url: transaction_path(@transaction), method: :patch, class: "space-y-6" do |f| %>
+    <% if @transaction.errors.any? %>
+      <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
+        <h3 class="text-sm font-medium text-red-800">
+          <%= pluralize(@transaction.errors.count, "error") %> prevented this transaction from being saved:
+        </h3>
+        <ul class="mt-2 text-sm text-red-700 list-disc list-inside">
+          <% @transaction.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%# Transaction Metadata Section %>
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">Transaction Details</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="txn_date" class="block text-sm font-medium text-gray-700 mb-1">
+            Date <span class="text-red-500">*</span>
+          </label>
+          <%= f.date_field :date,
+              class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+              required: true %>
+        </div>
+
+        <div>
+          <label for="txn_reference_number" class="block text-sm font-medium text-gray-700 mb-1">
+            Reference Number
+          </label>
+          <%= f.text_field :reference_number,
+              class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+              placeholder: "Optional" %>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="txn_description" class="block text-sm font-medium text-gray-700 mb-1">
+            Description <span class="text-red-500">*</span>
+          </label>
+          <%= f.text_field :description,
+              class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+              required: true %>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="txn_notes" class="block text-sm font-medium text-gray-700 mb-1">
+            Notes
+          </label>
+          <%= f.text_area :notes,
+              class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+              rows: 2 %>
+        </div>
+      </div>
+    </div>
+
+    <%# Read-only Entries Section %>
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-semibold text-gray-900">Journal Entries</h2>
+        <span class="text-sm text-amber-600 bg-amber-50 px-3 py-1 rounded-full">
+          Read-only (entries cannot be modified)
+        </span>
+      </div>
+
+      <p class="text-sm text-gray-600 mb-4">
+        Transaction entries are immutable for audit purposes. To change entries, delete this transaction and create a new one.
+      </p>
+
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Account</th>
+              <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Type</th>
+              <th class="px-4 py-2 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Debit</th>
+              <th class="px-4 py-2 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Credit</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <% @transaction.entries.includes(:account).each do |entry| %>
+              <tr class="bg-gray-50">
+                <td class="px-4 py-3">
+                  <div class="text-sm font-medium text-gray-900"><%= entry.account.name %></div>
+                  <div class="text-xs text-gray-500"><%= entry.account.account_type.name %></div>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium <%= entry.debit? ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' %>">
+                    <%= entry.entry_type.capitalize %>
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right text-sm font-medium">
+                  <% if entry.debit? %>
+                    <%= entry.formatted_amount %>
+                  <% else %>
+                    <span class="text-gray-400">-</span>
+                  <% end %>
+                </td>
+                <td class="px-4 py-3 text-right text-sm font-medium">
+                  <% if entry.credit? %>
+                    <%= entry.formatted_amount %>
+                  <% else %>
+                    <span class="text-gray-400">-</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot class="bg-gray-100 font-semibold">
+            <tr>
+              <td class="px-4 py-3 text-sm text-gray-900" colspan="2">Total</td>
+              <td class="px-4 py-3 text-right text-sm text-gray-900">
+                INR <%= format('%.2f', @transaction.total_debits / 100.0) %>
+              </td>
+              <td class="px-4 py-3 text-right text-sm text-gray-900">
+                INR <%= format('%.2f', @transaction.total_credits / 100.0) %>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <%# Form Actions %>
+    <div class="flex justify-between items-center">
+      <%= link_to transaction_path(@transaction), class: "inline-flex items-center text-gray-700 hover:text-gray-900" do %>
+        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+        </svg>
+        Cancel
+      <% end %>
+      <%= f.submit "Update Transaction",
+          class: "px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors cursor-pointer" %>
+    </div>
+  <% end %>
+</div>
