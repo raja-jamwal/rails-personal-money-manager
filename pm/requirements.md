@@ -362,6 +362,431 @@ app/
 4. **Currency**: All amounts stored in smallest unit (paise)
 5. **Opening Balances**: Created as transactions against Opening Balance Equity account
 
+---
+
+## Data Integrity & Validation
+
+Double-entry bookkeeping requires strict validation at every layer to ensure books always balance.
+
+### Core Invariant
+
+> **For every transaction: Sum of Debits = Sum of Credits**
+
+This is enforced at multiple layers for defense in depth.
+
+### Layer 1: Database Constraints
+
+```sql
+-- transaction_entries table
+CREATE TABLE transaction_entries (
+  id INTEGER PRIMARY KEY,
+  transaction_id INTEGER NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+  account_id INTEGER NOT NULL REFERENCES accounts(id),
+  amount INTEGER NOT NULL CHECK (amount > 0),  -- Must be positive
+  entry_type VARCHAR(6) NOT NULL CHECK (entry_type IN ('debit', 'credit')),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+-- Ensure at least 2 entries per transaction (enforced via trigger or application)
+-- Ensure debits = credits (enforced via trigger or application)
+```
+
+**Database Trigger** (SQLite):
+```sql
+CREATE TRIGGER validate_transaction_balance
+AFTER INSERT ON transaction_entries
+BEGIN
+  SELECT CASE
+    WHEN (
+      SELECT SUM(CASE WHEN entry_type = 'debit' THEN amount ELSE 0 END) -
+             SUM(CASE WHEN entry_type = 'credit' THEN amount ELSE 0 END)
+      FROM transaction_entries
+      WHERE transaction_id = NEW.transaction_id
+    ) != 0
+    AND (
+      SELECT COUNT(*) FROM transaction_entries WHERE transaction_id = NEW.transaction_id
+    ) >= 2
+    THEN RAISE(ABORT, 'Transaction entries must balance: total debits must equal total credits')
+  END;
+END;
+```
+
+### Layer 2: Model Validations (ActiveRecord)
+
+```ruby
+# app/models/transaction.rb
+class Transaction < ApplicationRecord
+  has_many :entries, class_name: 'TransactionEntry', dependent: :destroy
+
+  validates :date, presence: true
+  validates :description, presence: true
+  validate :entries_must_balance
+  validate :must_have_at_least_two_entries
+
+  private
+
+  def entries_must_balance
+    return if entries.empty?
+
+    total_debits = entries.select { |e| e.debit? }.sum(&:amount)
+    total_credits = entries.select { |e| e.credit? }.sum(&:amount)
+
+    unless total_debits == total_credits
+      errors.add(:base, "Transaction does not balance. Debits: #{total_debits}, Credits: #{total_credits}")
+    end
+  end
+
+  def must_have_at_least_two_entries
+    if entries.size < 2
+      errors.add(:base, "Transaction must have at least 2 entries")
+    end
+  end
+end
+
+# app/models/transaction_entry.rb
+class TransactionEntry < ApplicationRecord
+  belongs_to :transaction
+  belongs_to :account
+
+  validates :amount, presence: true, numericality: { greater_than: 0 }
+  validates :entry_type, presence: true, inclusion: { in: %w[debit credit] }
+
+  def debit?
+    entry_type == 'debit'
+  end
+
+  def credit?
+    entry_type == 'credit'
+  end
+end
+```
+
+### Layer 3: Service Layer Validation
+
+All transaction creation goes through the service layer, which validates before saving:
+
+```ruby
+# app/services/transaction_service.rb
+class TransactionService
+  class ValidationError < StandardError; end
+  class BalanceError < ValidationError; end
+
+  def self.create_transaction(date:, description:, entries:)
+    # Validate balance BEFORE creating anything
+    validate_entries_balance!(entries)
+
+    ActiveRecord::Base.transaction do
+      txn = Transaction.create!(date: date, description: description)
+
+      entries.each do |entry|
+        txn.entries.create!(
+          account_id: entry[:account_id],
+          amount: entry[:amount],
+          entry_type: entry[:entry_type]
+        )
+      end
+
+      # Double-check after creation
+      unless txn.balanced?
+        raise BalanceError, "Transaction failed balance check after creation"
+      end
+
+      txn
+    end
+  end
+
+  def self.record_expense(date:, description:, amount:, expense_account_id:, payment_account_id:)
+    create_transaction(
+      date: date,
+      description: description,
+      entries: [
+        { account_id: expense_account_id, amount: amount, entry_type: 'debit' },
+        { account_id: payment_account_id, amount: amount, entry_type: 'credit' }
+      ]
+    )
+  end
+
+  def self.record_income(date:, description:, amount:, income_account_id:, deposit_account_id:)
+    create_transaction(
+      date: date,
+      description: description,
+      entries: [
+        { account_id: deposit_account_id, amount: amount, entry_type: 'debit' },
+        { account_id: income_account_id, amount: amount, entry_type: 'credit' }
+      ]
+    )
+  end
+
+  def self.record_transfer(date:, description:, amount:, from_account_id:, to_account_id:)
+    create_transaction(
+      date: date,
+      description: description,
+      entries: [
+        { account_id: to_account_id, amount: amount, entry_type: 'debit' },
+        { account_id: from_account_id, amount: amount, entry_type: 'credit' }
+      ]
+    )
+  end
+
+  private
+
+  def self.validate_entries_balance!(entries)
+    raise ValidationError, "Must have at least 2 entries" if entries.size < 2
+
+    total_debits = entries.select { |e| e[:entry_type] == 'debit' }.sum { |e| e[:amount] }
+    total_credits = entries.select { |e| e[:entry_type] == 'credit' }.sum { |e| e[:amount] }
+
+    unless total_debits == total_credits
+      raise BalanceError, "Entries do not balance. Debits: #{total_debits}, Credits: #{total_credits}"
+    end
+
+    entries.each do |entry|
+      raise ValidationError, "Amount must be positive" if entry[:amount] <= 0
+      raise ValidationError, "Invalid entry_type" unless %w[debit credit].include?(entry[:entry_type])
+    end
+  end
+end
+```
+
+### Layer 4: MCP Tool Validation
+
+MCP tools validate inputs and return clear errors to AI clients:
+
+```ruby
+# app/tools/transactions/record_expense_tool.rb
+class RecordExpenseTool < ApplicationTool
+  description "Record an expense transaction"
+
+  arguments do
+    required(:date).filled(:date).description("Transaction date (YYYY-MM-DD)")
+    required(:description).filled(:string).description("What was this expense for?")
+    required(:amount).filled(:integer, gt?: 0).description("Amount in paise (must be positive)")
+    required(:expense_account_id).filled(:integer).description("Expense category account ID")
+    required(:payment_account_id).filled(:integer).description("Bank/Credit Card account ID")
+  end
+
+  def call(date:, description:, amount:, expense_account_id:, payment_account_id:)
+    # Validate accounts exist and are correct types
+    expense_account = Account.find_by(id: expense_account_id)
+    payment_account = Account.find_by(id: payment_account_id)
+
+    return error_response("Expense account not found") unless expense_account
+    return error_response("Payment account not found") unless payment_account
+    return error_response("expense_account_id must be an Expense account") unless expense_account.expense?
+    return error_response("payment_account_id must be an Asset or Liability account") unless payment_account.asset? || payment_account.liability?
+
+    transaction = TransactionService.record_expense(
+      date: date,
+      description: description,
+      amount: amount,
+      expense_account_id: expense_account_id,
+      payment_account_id: payment_account_id
+    )
+
+    {
+      success: true,
+      transaction_id: transaction.id,
+      message: "Recorded expense of #{format_amount(amount)} for '#{description}'"
+    }
+  rescue TransactionService::BalanceError => e
+    error_response("Balance error: #{e.message}")
+  rescue TransactionService::ValidationError => e
+    error_response("Validation error: #{e.message}")
+  rescue ActiveRecord::RecordInvalid => e
+    error_response("Invalid record: #{e.message}")
+  end
+
+  private
+
+  def error_response(message)
+    { success: false, error: message }
+  end
+
+  def format_amount(paise)
+    "₹#{paise / 100.0}"
+  end
+end
+
+# app/tools/transactions/create_transaction_tool.rb (Advanced - manual entries)
+class CreateTransactionTool < ApplicationTool
+  description "Create a transaction with custom debit/credit entries. Entries MUST balance."
+
+  arguments do
+    required(:date).filled(:date).description("Transaction date")
+    required(:description).filled(:string).description("Transaction description")
+    required(:entries).array(:hash) do
+      required(:account_id).filled(:integer)
+      required(:amount).filled(:integer, gt?: 0)
+      required(:entry_type).filled(:string, included_in?: %w[debit credit])
+    end.description("Array of entries. Sum of debits must equal sum of credits.")
+  end
+
+  def call(date:, description:, entries:)
+    # Pre-validate balance before attempting creation
+    total_debits = entries.select { |e| e[:entry_type] == 'debit' }.sum { |e| e[:amount] }
+    total_credits = entries.select { |e| e[:entry_type] == 'credit' }.sum { |e| e[:amount] }
+
+    unless total_debits == total_credits
+      return {
+        success: false,
+        error: "Entries do not balance",
+        total_debits: total_debits,
+        total_credits: total_credits,
+        difference: (total_debits - total_credits).abs
+      }
+    end
+
+    transaction = TransactionService.create_transaction(
+      date: date,
+      description: description,
+      entries: entries
+    )
+
+    { success: true, transaction_id: transaction.id }
+  rescue TransactionService::ValidationError => e
+    { success: false, error: e.message }
+  end
+end
+```
+
+### Layer 5: Web UI Validation
+
+Client-side validation for immediate feedback, plus server-side validation:
+
+```javascript
+// app/javascript/controllers/transaction_form_controller.js
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["debitTotal", "creditTotal", "balanceStatus", "submitButton", "entry"]
+
+  connect() {
+    this.validateBalance()
+  }
+
+  validateBalance() {
+    let totalDebits = 0
+    let totalCredits = 0
+
+    this.entryTargets.forEach(entry => {
+      const amount = parseInt(entry.querySelector('[data-amount]').value) || 0
+      const type = entry.querySelector('[data-entry-type]').value
+
+      if (type === 'debit') totalDebits += amount
+      if (type === 'credit') totalCredits += amount
+    })
+
+    this.debitTotalTarget.textContent = this.formatCurrency(totalDebits)
+    this.creditTotalTarget.textContent = this.formatCurrency(totalCredits)
+
+    const balanced = totalDebits === totalCredits && totalDebits > 0
+
+    if (balanced) {
+      this.balanceStatusTarget.textContent = "✓ Balanced"
+      this.balanceStatusTarget.className = "text-green-600"
+      this.submitButtonTarget.disabled = false
+    } else {
+      const diff = Math.abs(totalDebits - totalCredits)
+      this.balanceStatusTarget.textContent = `✗ Unbalanced by ${this.formatCurrency(diff)}`
+      this.balanceStatusTarget.className = "text-red-600"
+      this.submitButtonTarget.disabled = true
+    }
+  }
+
+  formatCurrency(paise) {
+    return `₹${(paise / 100).toFixed(2)}`
+  }
+}
+```
+
+### Validation Summary
+
+| Layer | What it Validates | When |
+|-------|-------------------|------|
+| Database | Positive amounts, valid entry types, referential integrity | On every insert/update |
+| Database Trigger | Debits = Credits for completed transactions | After inserts |
+| Model | Balance check, minimum 2 entries, required fields | Before save |
+| Service | Pre-validates before DB transaction, account types | Before creation |
+| MCP Tool | Input types, account existence, account type correctness | Before calling service |
+| Web UI (JS) | Real-time balance feedback, prevents unbalanced submission | On form input |
+| Web UI (Server) | Same as Service layer | On form submission |
+
+### Error Messages for AI Clients
+
+When an MCP tool fails validation, it returns structured errors that help the AI self-correct:
+
+```json
+{
+  "success": false,
+  "error": "Entries do not balance",
+  "total_debits": 50000,
+  "total_credits": 45000,
+  "difference": 5000,
+  "hint": "Add a credit entry for ₹50.00 or reduce debit entries"
+}
+```
+
+```json
+{
+  "success": false,
+  "error": "expense_account_id must be an Expense account",
+  "provided_account": { "id": 1, "name": "HDFC Savings", "type": "Asset" },
+  "hint": "Use an Expense account like 'Groceries' (id: 4) or 'Dining Out' (id: 5)"
+}
+```
+
+### Audit & Reconciliation
+
+For ongoing integrity checks:
+
+```ruby
+# app/services/audit_service.rb
+class AuditService
+  # Check all transactions balance
+  def self.verify_all_transactions
+    unbalanced = []
+
+    Transaction.find_each do |txn|
+      unless txn.balanced?
+        unbalanced << {
+          id: txn.id,
+          date: txn.date,
+          description: txn.description,
+          debits: txn.total_debits,
+          credits: txn.total_credits
+        }
+      end
+    end
+
+    unbalanced
+  end
+
+  # Verify accounting equation: Assets = Liabilities + Equity
+  def self.verify_accounting_equation
+    assets = Account.assets.sum(&:balance)
+    liabilities = Account.liabilities.sum(&:balance)
+    equity = Account.equity.sum(&:balance)
+    income = Account.income.sum(&:balance)
+    expenses = Account.expenses.sum(&:balance)
+
+    # Assets = Liabilities + Equity + (Income - Expenses)
+    left_side = assets
+    right_side = liabilities + equity + income - expenses
+
+    {
+      balanced: left_side == right_side,
+      assets: assets,
+      liabilities: liabilities,
+      equity: equity,
+      income: income,
+      expenses: expenses,
+      difference: left_side - right_side
+    }
+  end
+end
+```
+
 ### Connecting AI Clients
 
 **MCP Server URL**: `http://localhost:3000/mcp`
