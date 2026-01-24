@@ -293,7 +293,7 @@ app/
 │   ├── account_type.rb
 │   ├── transaction.rb
 │   └── transaction_entry.rb
-├── services/
+├── services/                       # Shared Business Logic
 │   ├── account_service.rb
 │   ├── transaction_service.rb
 │   └── report_service.rb
@@ -319,9 +319,37 @@ app/
 │   ├── application_prompt.rb
 │   ├── record_from_statement_prompt.rb
 │   └── ...
-└── views/                          # Minimal Web UI
-    └── dashboard/
-        └── index.html.erb
+├── controllers/                    # Web UI Controllers
+│   ├── application_controller.rb
+│   ├── dashboard_controller.rb
+│   ├── accounts_controller.rb
+│   ├── transactions_controller.rb
+│   └── reports_controller.rb
+├── views/                          # Web UI Views
+│   ├── layouts/
+│   │   └── application.html.erb
+│   ├── dashboard/
+│   │   └── index.html.erb
+│   ├── accounts/
+│   │   ├── index.html.erb
+│   │   ├── show.html.erb
+│   │   ├── new.html.erb
+│   │   └── edit.html.erb
+│   ├── transactions/
+│   │   ├── index.html.erb
+│   │   ├── show.html.erb
+│   │   ├── new_expense.html.erb
+│   │   ├── new_income.html.erb
+│   │   ├── new_transfer.html.erb
+│   │   └── new_journal.html.erb
+│   └── reports/
+│       ├── balance_sheet.html.erb
+│       ├── income_statement.html.erb
+│       └── expense_summary.html.erb
+└── javascript/                     # Hotwire/Stimulus
+    └── controllers/
+        ├── transaction_form_controller.js
+        └── account_picker_controller.js
 ```
 
 ### Business Rules
@@ -352,23 +380,75 @@ app/
 
 ---
 
-## Web UI (Secondary)
+## Web UI (Full-Featured)
 
-Minimal web interface for visual elements that AI can't easily provide.
+Complete web interface for visual management of all entities. While MCP is the primary interface for AI-driven workflows, the web UI provides full CRUD capabilities for users who prefer visual interaction.
 
 ### Pages
 
-| Page | Purpose |
-|------|---------|
-| Dashboard | Net worth chart, monthly trends, account balances |
-| Account Ledger | Visual transaction history for an account |
-| Reports | Printable/exportable financial reports |
+#### Dashboard
+- Net worth summary with trend chart
+- Monthly income vs expenses chart
+- Recent transactions list
+- Account balances overview (grouped by type)
+- Quick action buttons (record expense, income, transfer)
+
+#### Accounts
+
+| Page | Features |
+|------|----------|
+| Account List | View all accounts grouped by type, search/filter, balance summary |
+| Account Detail | Account info, current balance, ledger view |
+| Create Account | Form to create new account with type, name, description, opening balance |
+| Edit Account | Update account details, deactivate account |
+
+#### Transactions
+
+| Page | Features |
+|------|----------|
+| Transaction List | Paginated list with filters (date range, account, type), search |
+| Transaction Detail | View transaction with all debit/credit entries |
+| Record Expense | Simplified form: date, description, amount, expense category, payment account |
+| Record Income | Simplified form: date, description, amount, income source, deposit account |
+| Record Transfer | Simplified form: date, description, amount, from account, to account |
+| Journal Entry | Advanced form for multi-entry transactions |
+| Edit Transaction | Modify transaction details and entries |
+
+#### Reports
+
+| Report | Features |
+|--------|----------|
+| Balance Sheet | Assets, Liabilities, Equity as of a date; printable |
+| Income Statement | Income vs Expenses for a period; printable |
+| Cash Flow | Money in/out summary for a period |
+| Expense by Category | Pie/bar chart breakdown; drill-down to transactions |
+| Monthly Trends | Line chart showing income/expense over months |
+| Account Ledger | Full transaction history for any account; exportable |
+
+#### Settings
+
+| Page | Features |
+|------|----------|
+| Chart of Accounts | Manage account types and default accounts |
+| Preferences | Default currency, date format, theme |
+| Data Management | Export data (CSV/JSON), backup database |
+
+### UI Components
+
+| Component | Description |
+|-----------|-------------|
+| Account Picker | Dropdown with type-ahead search, grouped by account type |
+| Date Picker | Calendar input with quick options (today, yesterday, last week) |
+| Amount Input | Formatted currency input (₹), stores in paise |
+| Transaction Form | Dynamic debit/credit entry rows that must balance |
+| Balance Display | Color-coded (green positive, red negative), formatted |
 
 ### Design Principles
-- Read-only views (all writes happen through MCP)
-- Charts and visualizations
-- Print-friendly report formats
-- Mobile-responsive
+- Clean, minimal interface
+- Mobile-responsive (works on phone for quick entries)
+- Fast page loads (Turbo/Hotwire for SPA-like experience)
+- Keyboard shortcuts for power users
+- Print-friendly report layouts
 
 ---
 
@@ -414,7 +494,7 @@ Minimal web interface for visual elements that AI can't easily provide.
 
 ## MVP Scope
 
-### Phase 1 - Foundation
+### Phase 1 - Foundation & Core MCP
 1. Database schema and models
 2. Service layer (AccountService, TransactionService, ReportService)
 3. **MCP server setup with fast-mcp**
@@ -429,23 +509,46 @@ Minimal web interface for visual elements that AI can't easily provide.
 4. MCP prompts for statement processing
 5. Search and suggestion tools
 
-### Phase 3 - Polish
-1. Web dashboard with charts
-2. Additional MCP resources
-3. Data export tools
-4. Recurring transaction support
+### Phase 3 - Web UI (Core)
+1. Dashboard with net worth and monthly summary
+2. Account management (list, create, edit, view ledger)
+3. Transaction management (list, record expense/income/transfer)
+4. Basic styling with Tailwind CSS
+
+### Phase 4 - Web UI (Reports & Polish)
+1. Balance sheet report
+2. Income statement report
+3. Expense breakdown charts
+4. Monthly trends visualization
+5. Print-friendly report layouts
+6. Mobile-responsive design
+
+### Phase 5 - Advanced Features
+1. Recurring transactions
+2. Data export (CSV/JSON)
+3. Database backup/restore
+4. Multi-currency support
+5. Receipt attachments
 
 ---
 
 ## Summary
 
-This Personal Money Manager is built **MCP-first**, meaning:
+This Personal Money Manager is built **MCP-first** with a **full-featured Web UI**:
 
-- **Primary Interface**: AI assistants via MCP protocol
-- **Natural Language**: "Record ₹500 for dinner at Swiggy from my SBI card"
-- **Statement Processing**: Paste or upload bank statements, AI creates entries
-- **Queries**: "What's my net worth?" / "How much did I spend last month?"
+**MCP Interface (Primary)**
+- AI assistants connect via MCP protocol
+- Natural language: "Record ₹500 for dinner at Swiggy from my SBI card"
+- Statement processing: Paste bank statements, AI creates entries
+- Queries: "What's my net worth?" / "How much did I spend last month?"
+
+**Web UI (Full CRUD)**
+- Visual management of accounts and transactions
+- Dashboard with charts and trends
+- Printable financial reports
+- Mobile-responsive for quick entries on the go
+
+**Core Principles**
 - **Privacy**: Runs locally, your data never leaves your machine
 - **Accuracy**: Double-entry bookkeeping ensures balanced books
-
-The web UI is secondary, providing charts and printable reports that complement the AI-driven workflow.
+- **Flexibility**: Use AI, web UI, or both - same underlying data
