@@ -17,16 +17,16 @@ A user has the following accounts:
 
 ```
 accounts table:
-┌────┬─────────┬──────────────────┬──────────────┐
-│ id │ user_id │ name             │ account_type │
-├────┼─────────┼──────────────────┼──────────────┤
-│ 1  │ 1       │ HDFC Savings     │ Asset        │
-│ 2  │ 1       │ SBI Salary       │ Asset        │
-│ 3  │ 1       │ ICICI Credit Card│ Liability    │
-│ 4  │ 1       │ Groceries        │ Expense      │
-│ 5  │ 1       │ Dining Out       │ Expense      │
-│ 6  │ 1       │ Salary           │ Income       │
-└────┴─────────┴──────────────────┴──────────────┘
+┌────┬──────────────────┬──────────────┐
+│ id │ name             │ account_type │
+├────┼──────────────────┼──────────────┤
+│ 1  │ HDFC Savings     │ Asset        │
+│ 2  │ SBI Salary       │ Asset        │
+│ 3  │ ICICI Credit Card│ Liability    │
+│ 4  │ Groceries        │ Expense      │
+│ 5  │ Dining Out       │ Expense      │
+│ 6  │ Salary           │ Income       │
+└────┴──────────────────┴──────────────┘
 ```
 
 ---
@@ -39,20 +39,23 @@ accounts table:
 
 ```
 transactions table:
-┌────┬─────────┬────────────┬─────────────────────┐
-│ id │ user_id │ date       │ description         │
-├────┼─────────┼────────────┼─────────────────────┤
-│ 1  │ 1       │ 2026-01-01 │ January Salary      │
-└────┴─────────┴────────────┴─────────────────────┘
+┌────┬────────────┬────────────────┬─────────────────────────────────┬─────────────────────────────────────────────┐
+│ id │ date       │ description    │ notes                           │ metadata (JSON)                             │
+├────┼────────────┼────────────────┼─────────────────────────────────┼─────────────────────────────────────────────┤
+│ 1  │ 2026-01-01 │ January Salary │ Monthly salary from Acme Corp   │ {"employer": "Acme Corp", "pay_period":     │
+│    │            │                │ after tax deductions            │  "Jan 2026", "gross": 6500000, "tax": 1500000}│
+└────┴────────────┴────────────────┴─────────────────────────────────┴─────────────────────────────────────────────┘
 
 transaction_entries table:
-┌────┬────────────────┬────────────┬────────┬────────────┐
-│ id │ transaction_id │ account_id │ amount │ entry_type │
-├────┼────────────────┼────────────┼────────┼────────────┤
-│ 1  │ 1              │ 2 (SBI)    │ 50000  │ debit      │  ← Bank increases
-│ 2  │ 1              │ 6 (Salary) │ 50000  │ credit     │  ← Income increases
-└────┴────────────────┴────────────┴────────┴────────────┘
+┌────┬────────────────┬────────────┬─────────┬────────────┐
+│ id │ transaction_id │ account_id │ amount  │ entry_type │
+├────┼────────────────┼────────────┼─────────┼────────────┤
+│ 1  │ 1              │ 2 (SBI)    │ 5000000 │ debit      │  ← Bank increases
+│ 2  │ 1              │ 6 (Salary) │ 5000000 │ credit     │  ← Income increases
+└────┴────────────────┴────────────┴─────────┴────────────┘
 ```
+
+**Note:** Amounts are in paise (₹50,000 = 5000000 paise)
 
 **Effect:**
 - SBI Salary balance: +₹50,000
@@ -66,18 +69,19 @@ transaction_entries table:
 
 ```
 transactions table:
-┌────┬─────────┬────────────┬─────────────────────┐
-│ id │ user_id │ date       │ description         │
-├────┼─────────┼────────────┼─────────────────────┤
-│ 2  │ 1       │ 2026-01-05 │ BigBasket groceries │
-└────┴─────────┴────────────┴─────────────────────┘
+┌────┬────────────┬─────────────────────┬─────────────────────────────────┬──────────────────────────────────────────────────┐
+│ id │ date       │ description         │ notes                           │ metadata (JSON)                                  │
+├────┼────────────┼─────────────────────┼─────────────────────────────────┼──────────────────────────────────────────────────┤
+│ 2  │ 2026-01-05 │ BigBasket groceries │ Weekly grocery shopping -       │ {"merchant": "BigBasket", "tags": ["groceries", │
+│    │            │                     │ rice, dal, vegetables, fruits   │  "essentials"], "order_id": "BB123456"}          │
+└────┴────────────┴─────────────────────┴─────────────────────────────────┴──────────────────────────────────────────────────┘
 
 transaction_entries table:
 ┌────┬────────────────┬──────────────┬────────┬────────────┐
 │ id │ transaction_id │ account_id   │ amount │ entry_type │
 ├────┼────────────────┼──────────────┼────────┼────────────┤
-│ 3  │ 2              │ 4 (Groceries)│ 2000   │ debit      │  ← Expense increases
-│ 4  │ 2              │ 1 (HDFC)     │ 2000   │ credit     │  ← Bank decreases
+│ 3  │ 2              │ 4 (Groceries)│ 200000 │ debit      │  ← Expense increases
+│ 4  │ 2              │ 1 (HDFC)     │ 200000 │ credit     │  ← Bank decreases
 └────┴────────────────┴──────────────┴────────┴────────────┘
 ```
 

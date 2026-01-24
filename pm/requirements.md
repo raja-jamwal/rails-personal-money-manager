@@ -87,10 +87,10 @@ All write operations and queries are exposed as MCP tools.
 |------|-----------|-------------|
 | `list_transactions` | `from_date?`, `to_date?`, `account_id?`, `limit?` | List transactions with filters |
 | `get_transaction` | `id` | Get transaction with all entries |
-| `create_transaction` | `date`, `description`, `entries[]` | Create transaction with multiple entries |
-| `record_expense` | `date`, `description`, `amount`, `expense_account_id`, `payment_account_id` | Simplified: record an expense |
-| `record_income` | `date`, `description`, `amount`, `income_account_id`, `deposit_account_id` | Simplified: record income |
-| `record_transfer` | `date`, `description`, `amount`, `from_account_id`, `to_account_id` | Simplified: transfer between accounts |
+| `create_transaction` | `date`, `description`, `entries[]`, `notes?`, `metadata?` | Create transaction with multiple entries |
+| `record_expense` | `date`, `description`, `amount`, `expense_account_id`, `payment_account_id`, `notes?`, `metadata?` | Simplified: record an expense |
+| `record_income` | `date`, `description`, `amount`, `income_account_id`, `deposit_account_id`, `notes?`, `metadata?` | Simplified: record income |
+| `record_transfer` | `date`, `description`, `amount`, `from_account_id`, `to_account_id`, `notes?`, `metadata?` | Simplified: transfer between accounts |
 | `update_transaction` | `id`, `date?`, `description?` | Update transaction details |
 | `delete_transaction` | `id` | Delete a transaction and its entries |
 
@@ -233,6 +233,8 @@ transactions
   - id
   - date
   - description
+  - notes (text, optional) - detailed notes about the transaction
+  - metadata (JSON, optional) - structured data (tags, merchant, receipt_url, etc.)
   - reference_number (optional)
   - created_at
   - updated_at
