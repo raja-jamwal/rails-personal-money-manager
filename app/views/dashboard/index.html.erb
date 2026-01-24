@@ -1,6 +1,6 @@
 <% content_for(:title) { "Dashboard - Personal Money Manager" } %>
 
-<div class="w-full max-w-6xl mx-auto">
+<div class="w-full max-w-7xl mx-auto">
   <!-- Header -->
   <header class="mb-8">
     <h1 class="text-3xl font-bold text-gray-900">Personal Money Manager</h1>
@@ -75,6 +75,71 @@
       </p>
     </div>
   </div>
+
+  <!-- Charts Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <!-- Monthly Trend Chart -->
+    <div class="lg:col-span-2 bg-white rounded-xl shadow-md p-6 border border-gray-100">
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">Income vs Expenses Trend</h3>
+      <div class="h-64" data-controller="chart"
+           data-chart-type-value="line"
+           data-chart-data-value="<%= @monthly_trend_data.to_json %>"
+           data-chart-options-value='{"scales":{"y":{"beginAtZero":true}}}'>
+        <canvas data-chart-target="canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Expense Breakdown Chart -->
+    <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100">
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">Expense Breakdown</h3>
+      <% if @expense_chart_data[:labels].any? %>
+        <div class="h-64" data-controller="chart"
+             data-chart-type-value="doughnut"
+             data-chart-data-value="<%= @expense_chart_data.to_json %>"
+             data-chart-options-value='{"plugins":{"legend":{"position":"bottom","labels":{"boxWidth":12,"padding":8,"font":{"size":10}}}}}'>
+          <canvas data-chart-target="canvas"></canvas>
+        </div>
+      <% else %>
+        <div class="h-64 flex items-center justify-center text-gray-400">
+          <p>No expense data yet</p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Income Sources Chart -->
+  <% if @income_chart_data[:labels].any? %>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Income Sources</h3>
+        <div class="h-64" data-controller="chart"
+             data-chart-type-value="doughnut"
+             data-chart-data-value="<%= @income_chart_data.to_json %>"
+             data-chart-options-value='{"plugins":{"legend":{"position":"bottom","labels":{"boxWidth":12,"padding":8,"font":{"size":10}}}}}'>
+          <canvas data-chart-target="canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Top Expenses List -->
+      <div class="lg:col-span-2 bg-white rounded-xl shadow-md p-6 border border-gray-100">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Top Expense Categories</h3>
+        <div class="space-y-3">
+          <% @expense_chart_data[:labels].take(5).each_with_index do |label, idx| %>
+            <% amount = @expense_chart_data[:datasets][0][:data][idx] %>
+            <% max_amount = @expense_chart_data[:datasets][0][:data].max %>
+            <% percentage = max_amount > 0 ? (amount / max_amount * 100).round : 0 %>
+            <div class="flex items-center gap-4">
+              <div class="w-24 text-sm font-medium text-gray-700 truncate"><%= label %></div>
+              <div class="flex-1 bg-gray-100 rounded-full h-4 overflow-hidden">
+                <div class="h-full rounded-full" style="width: <%= percentage %>%; background-color: <%= @expense_chart_data[:datasets][0][:backgroundColor][idx] %>"></div>
+              </div>
+              <div class="w-24 text-sm font-semibold text-gray-900 text-right">INR <%= number_with_delimiter(amount.round) %></div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
 
   <!-- Recent Transactions -->
   <div class="bg-white rounded-xl shadow-md border border-gray-100">
