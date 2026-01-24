@@ -310,13 +310,15 @@ This is the minimum path that determines total implementation time. All other wo
 |----|------|--------|
 | 4.5.1 | Create `classification_prompt.md` | `app/prompts/classification_prompt.md` |
 | 4.5.2 | Create `ClassificationService` | `app/services/classification_service.rb` |
-| 4.5.3 | Implement `classify` method | Returns suggested accounts with confidence |
-| 4.5.4 | Implement `load_prompt` method | Reads prompt from file |
-| 4.5.5 | Implement `build_context` method | Builds context with available accounts |
-| 4.5.6 | Create `ClassifyTransactionTool` | `app/tools/classification/classify_transaction_tool.rb` |
-| 4.5.7 | Create `BulkClassifyTool` | `app/tools/classification/bulk_classify_tool.rb` |
-| 4.5.8 | Write unit tests | `test/services/classification_service_test.rb` |
-| 4.5.9 | Write integration tests | Test classification workflow |
+| 4.5.3 | Implement `claude_code_available?` method | Checks if `claude` CLI exists |
+| 4.5.4 | Implement `run_claude_code` method | Executes prompt via CLI |
+| 4.5.5 | Implement `classify` method | Returns suggested accounts with confidence |
+| 4.5.6 | Implement `build_full_prompt` method | Combines base prompt + accounts + transaction |
+| 4.5.7 | Create `ClassifyTransactionTool` | `app/tools/classification/classify_transaction_tool.rb` |
+| 4.5.8 | Create `BulkClassifyTool` | `app/tools/classification/bulk_classify_tool.rb` |
+| 4.5.9 | Add CLI availability check to Web UI | Show warning if CLI not available |
+| 4.5.10 | Write unit tests | `test/services/classification_service_test.rb` |
+| 4.5.11 | Write integration tests | Test classification workflow |
 
 ### Prompt Structure
 
@@ -329,22 +331,31 @@ app/
 ### Deliverables
 
 1. **ClassificationService** with methods:
+   - `claude_code_available?` → checks if CLI is installed
+   - `run_claude_code(prompt)` → executes prompt via CLI
    - `classify(description:, amount:, merchant:)` → suggested accounts with confidence
-   - `load_prompt` → reads prompt from file
-   - `build_context` → builds context with available accounts
+   - `build_full_prompt` → combines base prompt + accounts + transaction
+   - `parse_classification_response` → extracts JSON from CLI output
 
 2. **MCP Tools**:
-   - `classify_transaction` - get account suggestions
+   - `classify_transaction` - get account suggestions (returns error if CLI unavailable)
    - `bulk_classify` - classify multiple transactions
 
 3. **Classification Prompt** with:
    - All expense/income accounts listed
    - Basic merchant → account mappings
    - Amount-based heuristics
-   - Output format specification
+   - JSON output format specification
+
+4. **Web UI Integration**:
+   - Check CLI availability on relevant pages
+   - Show warning banner if unavailable
+   - Disable auto-classify buttons when CLI not present
 
 ### Verification Checklist (Supervisor)
+- [ ] `claude_code_available?` correctly detects CLI presence
 - [ ] Classification returns structured JSON with confidence scores
+- [ ] Graceful error when CLI not available (MCP and Web UI)
 - [ ] Prompt file loads correctly
 - [ ] All MCP tools registered and working
 - [ ] Unit and integration tests pass

@@ -203,33 +203,102 @@ suggest the most appropriate accounts for recording this transaction.
 
 #### 2. Classification Service
 
+Uses **Claude Code CLI** to run the classification prompt. If CLI is not available, returns an error.
+
 ```ruby
 # app/services/classification_service.rb
 class ClassificationService
   PROMPT_PATH = Rails.root.join('app/prompts/classification_prompt.md')
 
-  def self.classify(description:, amount:, merchant: nil)
-    prompt = load_prompt
-    context = build_context(description, amount, merchant)
+  class ClaudeCodeNotAvailable < StandardError; end
 
-    # Call LLM with prompt + context
-    # Return suggested accounts with confidence
+  def self.classify(description:, amount:, merchant: nil)
+    ensure_claude_code_available!
+
+    prompt = build_full_prompt(description, amount, merchant)
+    result = run_claude_code(prompt)
+
+    parse_classification_response(result)
+  end
+
+  def self.claude_code_available?
+    system('which claude > /dev/null 2>&1')
+  end
+
+  private
+
+  def self.ensure_claude_code_available!
+    unless claude_code_available?
+      raise ClaudeCodeNotAvailable, "Claude Code CLI is not available. Please install it to use classification."
+    end
+  end
+
+  def self.run_claude_code(prompt)
+    # Run claude CLI with the prompt
+    # Using --print flag for non-interactive output
+    result = `echo #{Shellwords.escape(prompt)} | claude --print 2>&1`
+
+    unless $?.success?
+      raise ClaudeCodeNotAvailable, "Failed to run Claude Code CLI: #{result}"
+    end
+
+    result
+  end
+
+  def self.build_full_prompt(description, amount, merchant)
+    base_prompt = load_prompt
+    available_accounts = Account.active.includes(:account_type).map do |a|
+      "- #{a.name} (#{a.account_type.name}): #{a.description}"
+    end.join("\n")
+
+    <<~PROMPT
+      #{base_prompt}
+
+      ## Available Accounts
+      #{available_accounts}
+
+      ## Transaction to Classify
+      - Description: #{description}
+      - Amount: ₹#{amount / 100.0}
+      #{"- Merchant: #{merchant}" if merchant.present?}
+
+      Respond with JSON only.
+    PROMPT
   end
 
   def self.load_prompt
     File.read(PROMPT_PATH)
   end
 
-  def self.build_context(description, amount, merchant)
-    {
-      description: description,
-      amount: amount,
-      merchant: merchant,
-      available_accounts: Account.expense.active.pluck(:id, :name, :description)
-    }
+  def self.parse_classification_response(result)
+    # Extract JSON from response
+    json_match = result.match(/\{.*\}/m)
+    return { error: "Could not parse classification response" } unless json_match
+
+    JSON.parse(json_match[0], symbolize_names: true)
+  rescue JSON::ParserError
+    { error: "Invalid JSON in classification response" }
   end
 end
 ```
+
+#### 3. Error Handling
+
+When Claude Code CLI is not available:
+
+**MCP Tool Response:**
+```json
+{
+  "success": false,
+  "error": "Claude Code CLI is not available. Please install it to use classification.",
+  "install_instructions": "Visit https://claude.ai/code to install Claude Code CLI"
+}
+```
+
+**Web UI:**
+- Show alert/banner: "Classification unavailable - Claude Code CLI not installed"
+- Disable "Auto-classify" buttons
+- Allow manual account selection only
 
 ### MCP Tools for Classification
 
