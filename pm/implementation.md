@@ -593,6 +593,54 @@ The supervisor agent verifies at these points:
 
 ---
 
+## Verification Tools
+
+### Playwright MCP for UI Testing
+
+The Supervisor agent has access to Playwright MCP for automated UI verification. This will be used in:
+
+- **Phase 5 (Web UI)**: Verify each sub-agent's UI work
+- **Phase 6 (Integration)**: End-to-end UI testing
+
+#### Playwright Verification Tasks
+
+| Task | Tools Used |
+|------|------------|
+| Navigate to pages | `browser_navigate` |
+| Capture page state | `browser_snapshot` (accessibility tree) |
+| Take visual screenshots | `browser_take_screenshot` |
+| Fill and submit forms | `browser_fill_form`, `browser_click` |
+| Verify form validation | `browser_type`, check error messages |
+| Test transaction balance validation | Fill unbalanced entries, verify submit disabled |
+| Test navigation flow | `browser_click` through pages |
+| Check console for errors | `browser_console_messages` |
+| Verify network requests | `browser_network_requests` |
+
+#### Example: Verify Expense Form
+
+```
+1. browser_navigate → http://localhost:3000/transactions/new_expense
+2. browser_snapshot → Capture form structure
+3. browser_fill_form → Fill date, description, amount, accounts
+4. browser_snapshot → Verify balance status shows "Balanced"
+5. browser_click → Submit button
+6. browser_wait_for → Success message
+7. browser_navigate → http://localhost:3000/transactions
+8. browser_snapshot → Verify new transaction in list
+```
+
+#### Example: Verify MCP + UI Integration
+
+```
+1. Use MCP tool to create transaction (record_expense)
+2. browser_navigate → http://localhost:3000/transactions
+3. browser_snapshot → Verify transaction appears in Web UI
+4. browser_navigate → http://localhost:3000/dashboard
+5. browser_snapshot → Verify dashboard reflects new expense
+```
+
+---
+
 ## Risk Mitigation
 
 | Risk | Mitigation |
@@ -602,6 +650,7 @@ The supervisor agent verifies at these points:
 | MCP tool errors not helpful for AI | Standardized error response format, tested with mock AI |
 | Web UI and MCP diverge in behavior | Both use same service layer |
 | Balance validation bypassed | Multiple validation layers, integration tests verify |
+| UI bugs not caught | Playwright MCP for automated UI verification |
 
 ---
 
