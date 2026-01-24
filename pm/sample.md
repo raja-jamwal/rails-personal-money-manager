@@ -31,6 +31,41 @@ accounts table:
 
 ---
 
+## Transaction Fields
+
+Each transaction has the following fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | integer | Unique identifier |
+| `date` | date | When the transaction occurred |
+| `description` | string | Short summary (e.g., "BigBasket groceries") |
+| `notes` | text | Detailed notes (what was bought, why, context) |
+| `metadata` | JSON | Structured data for querying/filtering |
+
+### Metadata Use Cases
+
+The `metadata` JSON field can store:
+
+```json
+{
+  "merchant": "BigBasket",           // Who you paid
+  "location": "Koramangala",         // Where
+  "tags": ["groceries", "essentials"], // Custom tags for filtering
+  "order_id": "BB123456",            // External reference
+  "receipt_url": "file:///...",      // Attached receipt
+  "recurring": true,                 // Is this recurring?
+  "category": "needs"                // Needs vs wants classification
+}
+```
+
+This allows AI to:
+- Search: "Find all BigBasket transactions"
+- Filter: "Show expenses tagged 'essentials'"
+- Analyze: "How much did I spend on 'wants' vs 'needs'?"
+
+---
+
 ## Example Transactions
 
 ### 1. Salary credited to SBI account - ₹50,000
@@ -192,14 +227,14 @@ WHERE account_id = 1;  -- HDFC
 ```
 
 **HDFC Savings:**
-- Debits: ₹10,000 (transfer in)
-- Credits: ₹2,000 (groceries) + ₹1,500 (CC payment) = ₹3,500
-- Balance: ₹10,000 - ₹3,500 = **₹6,500**
+- Debits: 1000000 paise (transfer in) = ₹10,000
+- Credits: 200000 (groceries) + 150000 (CC payment) = 350000 paise = ₹3,500
+- Balance: 1000000 - 350000 = 650000 paise = **₹6,500**
 
 **SBI Salary:**
-- Debits: ₹50,000 (salary)
-- Credits: ₹10,000 (transfer out)
-- Balance: ₹50,000 - ₹10,000 = **₹40,000**
+- Debits: 5000000 paise (salary) = ₹50,000
+- Credits: 1000000 paise (transfer out) = ₹10,000
+- Balance: 5000000 - 1000000 = 4000000 paise = **₹40,000**
 
 ### Liability Accounts (Credit Cards)
 
@@ -215,24 +250,24 @@ WHERE account_id = 3;  -- ICICI CC
 ```
 
 **ICICI Credit Card:**
-- Credits: ₹1,500 (dinner charge)
-- Debits: ₹1,500 (payment)
-- Balance: ₹1,500 - ₹1,500 = **₹0** (paid off)
+- Credits: 150000 paise (dinner charge) = ₹1,500
+- Debits: 150000 paise (payment) = ₹1,500
+- Balance: 150000 - 150000 = 0 paise = **₹0** (paid off)
 
 ### Expense Accounts
 
 For expense accounts, balance = total debits - total credits
 
-**Groceries:** ₹2,000
-**Dining Out:** ₹1,500
-**Total Expenses:** ₹3,500
+**Groceries:** 200000 paise = ₹2,000
+**Dining Out:** 150000 paise = ₹1,500
+**Total Expenses:** 350000 paise = ₹3,500
 
 ### Income Accounts
 
 For income accounts, balance = total credits - total debits
 
-**Salary:** ₹50,000
-**Total Income:** ₹50,000
+**Salary:** 5000000 paise = ₹50,000
+**Total Income:** 5000000 paise = ₹50,000
 
 ---
 

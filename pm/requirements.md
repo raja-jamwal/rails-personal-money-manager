@@ -137,6 +137,141 @@ Pre-built prompts for common workflows.
 
 ---
 
+## Transaction Classification System
+
+Automatically suggest appropriate accounts for transactions based on description, amount, and merchant.
+
+### Overview
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Classification Flow                          │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  New Transaction ──▶ Classification ──▶ Suggested Account(s)   │
+│  (description,        Prompt            with confidence         │
+│   amount, merchant)   (prompts/)                                │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Components
+
+#### 1. Classification Prompt
+
+Location: `app/prompts/classification_prompt.md`
+
+The prompt contains:
+- List of available expense/income accounts with descriptions
+- Classification rules and heuristics
+- Example mappings (merchant → account)
+
+**Simple Prompt:**
+```markdown
+# Transaction Classification Prompt
+
+You are a personal finance assistant. Given a transaction description and amount,
+suggest the most appropriate accounts for recording this transaction.
+
+## Available Expense Accounts
+- Groceries: Food and household supplies (BigBasket, Zepto, DMart, Swiggy Instamart)
+- Dining Out: Restaurants, cafes, food delivery (Zomato, Swiggy, restaurants)
+- Transportation: Fuel, Uber, Ola, metro, parking
+- Utilities: Electricity, water, gas, internet, phone bills
+- Shopping: Clothing, electronics, Amazon, Flipkart
+- Entertainment: Movies, Netflix, Spotify, games
+- Healthcare: Medicines, doctor visits, lab tests
+- Personal Care: Salon, gym, grooming
+...
+
+## Rules
+1. Look for merchant names in the description
+2. Consider the amount (small amounts likely groceries/dining, large amounts likely shopping/bills)
+3. If unsure, suggest top 3 possibilities with confidence scores
+
+## Output Format
+{
+  "suggested_account": "Groceries",
+  "confidence": 0.85,
+  "alternatives": [
+    {"account": "Dining Out", "confidence": 0.10},
+    {"account": "Shopping", "confidence": 0.05}
+  ],
+  "reasoning": "Description contains 'BigBasket' which is a grocery delivery service"
+}
+```
+
+#### 2. Classification Service
+
+```ruby
+# app/services/classification_service.rb
+class ClassificationService
+  PROMPT_PATH = Rails.root.join('app/prompts/classification_prompt.md')
+
+  def self.classify(description:, amount:, merchant: nil)
+    prompt = load_prompt
+    context = build_context(description, amount, merchant)
+
+    # Call LLM with prompt + context
+    # Return suggested accounts with confidence
+  end
+
+  def self.load_prompt
+    File.read(PROMPT_PATH)
+  end
+
+  def self.build_context(description, amount, merchant)
+    {
+      description: description,
+      amount: amount,
+      merchant: merchant,
+      available_accounts: Account.expense.active.pluck(:id, :name, :description)
+    }
+  end
+end
+```
+
+### MCP Tools for Classification
+
+| Tool | Arguments | Description |
+|------|-----------|-------------|
+| `classify_transaction` | `description`, `amount`, `merchant?` | Get account suggestions for a transaction |
+| `bulk_classify` | `transactions[]` | Classify multiple transactions at once |
+
+### Workflow Example
+
+**User**: "I have a transaction: 'SWIGGY ORDER 12345' for ₹450"
+
+**AI calls**: `classify_transaction`
+```json
+{
+  "description": "SWIGGY ORDER 12345",
+  "amount": 45000
+}
+```
+
+**Response**:
+```json
+{
+  "suggested_account": "Dining Out",
+  "confidence": 0.92,
+  "alternatives": [
+    {"account": "Groceries", "confidence": 0.08}
+  ],
+  "reasoning": "Swiggy is primarily a food delivery service. Amount (₹450) typical for meal delivery."
+}
+```
+
+### Prompt Storage
+
+```
+app/
+└── prompts/
+    └── classification_prompt.md      # Prompt used for classification
+```
+
+---
+
 ## Data Model
 
 ### Account Types (Chart of Accounts)

@@ -296,6 +296,61 @@ This is the minimum path that determines total implementation time. All other wo
 
 ---
 
+## Phase 4.5: Classification System (Serial - Supervisor Agent)
+
+**Why Serial**: Core classification logic needs careful implementation. Supervisor establishes patterns.
+
+**Dependency**: Phase 4B complete (prompts infrastructure available)
+
+**Note**: Can run in parallel with Phase 5 (Web UI)
+
+### Tasks
+
+| ID | Task | Output |
+|----|------|--------|
+| 4.5.1 | Create `classification_prompt.md` | `app/prompts/classification_prompt.md` |
+| 4.5.2 | Create `ClassificationService` | `app/services/classification_service.rb` |
+| 4.5.3 | Implement `classify` method | Returns suggested accounts with confidence |
+| 4.5.4 | Implement `load_prompt` method | Reads prompt from file |
+| 4.5.5 | Implement `build_context` method | Builds context with available accounts |
+| 4.5.6 | Create `ClassifyTransactionTool` | `app/tools/classification/classify_transaction_tool.rb` |
+| 4.5.7 | Create `BulkClassifyTool` | `app/tools/classification/bulk_classify_tool.rb` |
+| 4.5.8 | Write unit tests | `test/services/classification_service_test.rb` |
+| 4.5.9 | Write integration tests | Test classification workflow |
+
+### Prompt Structure
+
+```
+app/
+└── prompts/
+    └── classification_prompt.md      # Prompt used for classification
+```
+
+### Deliverables
+
+1. **ClassificationService** with methods:
+   - `classify(description:, amount:, merchant:)` → suggested accounts with confidence
+   - `load_prompt` → reads prompt from file
+   - `build_context` → builds context with available accounts
+
+2. **MCP Tools**:
+   - `classify_transaction` - get account suggestions
+   - `bulk_classify` - classify multiple transactions
+
+3. **Classification Prompt** with:
+   - All expense/income accounts listed
+   - Basic merchant → account mappings
+   - Amount-based heuristics
+   - Output format specification
+
+### Verification Checklist (Supervisor)
+- [ ] Classification returns structured JSON with confidence scores
+- [ ] Prompt file loads correctly
+- [ ] All MCP tools registered and working
+- [ ] Unit and integration tests pass
+
+---
+
 ## Phase 5: Web UI (Parallel - 4 Sub-Agents)
 
 **Why Parallel**: Each UI section is independent (different controllers/views).
@@ -424,27 +479,30 @@ This is the minimum path that determines total implementation time. All other wo
 ## Execution Timeline (Gantt View)
 
 ```
-Phase          │ Week 1      │ Week 2      │ Week 3      │ Week 4
-───────────────┼─────────────┼─────────────┼─────────────┼─────────────
-               │             │             │             │
-P1: Foundation │ ████████    │             │             │
-   (Serial)    │ Supervisor  │             │             │
-               │             │             │             │
-P2: Services   │         ████████████      │             │
-   (Parallel)  │         2A  2B  2C        │             │
-               │             │             │             │
-P3: MCP Tools  │             │ ████████████████          │
-   (Parallel)  │             │ 3A   3B   3C│             │
-               │             │             │             │
-P4: MCP Res/Pro│             │         ████████         │
-   (Parallel)  │             │         4A  4B           │
-               │             │             │             │
-P5: Web UI     │             │ ████████████████████████ │
-   (Parallel)  │             │ 5A  5B  5C  5D           │
-               │             │             │             │
-P6: Integration│             │             │         ████████████
-   (Serial)    │             │             │         Supervisor
-               │             │             │             │
+Phase            │ Week 1      │ Week 2      │ Week 3      │ Week 4
+─────────────────┼─────────────┼─────────────┼─────────────┼─────────────
+                 │             │             │             │
+P1: Foundation   │ ████████    │             │             │
+    (Serial)     │ Supervisor  │             │             │
+                 │             │             │             │
+P2: Services     │         ████████████      │             │
+    (Parallel)   │         2A  2B  2C        │             │
+                 │             │             │             │
+P3: MCP Tools    │             │ ████████████████          │
+    (Parallel)   │             │ 3A   3B   3C│             │
+                 │             │             │             │
+P4: MCP Res/Pro  │             │         ████████         │
+    (Parallel)   │             │         4A  4B           │
+                 │             │             │             │
+P4.5: Classify   │             │             │ ████████   │
+    (Serial)     │             │             │ Supervisor │
+                 │             │             │             │
+P5: Web UI       │             │ ████████████████████████ │
+    (Parallel)   │             │ 5A  5B  5C  5D           │
+                 │             │             │             │
+P6: Integration  │             │             │         ████████████
+    (Serial)     │             │             │         Supervisor
+                 │             │             │             │
 ```
 
 ---
