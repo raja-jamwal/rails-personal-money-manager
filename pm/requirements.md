@@ -2,14 +2,15 @@
 
 ## Overview
 
-A personal finance management application built with Ruby on Rails. Unlike business-oriented accounting software, this application focuses on individual users tracking their personal income, expenses, assets, and liabilities.
+A personal finance management application built with Ruby on Rails. This is a single-user, locally-run application for tracking personal income, expenses, assets, and liabilities. No authentication required - designed for simplicity and privacy on your own machine.
 
 ## Core Concepts
 
-### User-Centric Design
-- All financial data is scoped to individual users
-- Each user has their own complete set of accounts, transactions, and reports
-- Multi-user support with complete data isolation
+### Local-First Design
+- Single-user application running locally
+- No authentication overhead
+- All data stored in local database
+- Complete privacy - your data stays on your machine
 
 ### Double-Entry Accounting (Simplified)
 - Adopts double-entry bookkeeping principles for accuracy
@@ -19,11 +20,6 @@ A personal finance management application built with Ruby on Rails. Unlike busin
 ---
 
 ## Data Model
-
-### User
-- Primary entity that owns all financial data
-- Authentication (email/password)
-- Profile settings (name, preferred currency, timezone)
 
 ### Account Types (Chart of Accounts)
 
@@ -103,11 +99,11 @@ Track net worth and adjustments.
 ### 1. Account Management
 
 #### Create Accounts
-- User can create accounts within any category
+- Create accounts within any category
 - Each account has:
   - Name
   - Account type (Asset, Liability, Income, Expense, Equity)
-  - Currency (default to user's preferred currency)
+  - Currency (default INR)
   - Description (optional)
   - Active/Inactive status
 
@@ -194,16 +190,6 @@ While underlying double-entry, provide simple interfaces for:
 ### Database Schema (Core Tables)
 
 ```
-users
-  - id
-  - email
-  - password_digest
-  - name
-  - preferred_currency
-  - timezone
-  - created_at
-  - updated_at
-
 account_types
   - id
   - name (Asset, Liability, Income, Expense, Equity)
@@ -211,7 +197,6 @@ account_types
 
 accounts
   - id
-  - user_id (foreign key)
   - account_type_id (foreign key)
   - name
   - description
@@ -222,7 +207,6 @@ accounts
 
 transactions
   - id
-  - user_id (foreign key)
   - date
   - description
   - reference_number (optional)
@@ -251,19 +235,11 @@ opening_balances
 ### Business Rules
 
 1. **Balance Integrity**: Total debits must equal total credits for every transaction
-2. **User Isolation**: Users can only access their own data
-3. **Account Balance Calculation**:
+2. **Account Balance Calculation**:
    - Assets/Expenses: Debits increase, Credits decrease
    - Liabilities/Income/Equity: Credits increase, Debits decrease
-4. **Soft Deletes**: Accounts with transactions cannot be hard deleted
-5. **Currency**: All amounts stored in smallest unit (cents/paise)
-
-### Authentication & Authorization
-
-- User registration and login
-- Session management
-- Password reset functionality
-- All routes require authentication (except login/register)
+3. **Soft Deletes**: Accounts with transactions cannot be hard deleted
+4. **Currency**: All amounts stored in smallest unit (paise)
 
 ---
 
@@ -274,7 +250,7 @@ opening_balances
 - Accounts (list, create, view ledger)
 - Transactions (list, create, import)
 - Reports (various reports)
-- Settings (profile, preferences)
+- Settings (preferences)
 
 ### Design Principles
 - Clean, minimal interface
@@ -287,12 +263,11 @@ opening_balances
 ## MVP Scope
 
 ### Phase 1 - Core
-1. User authentication
-2. Account management (CRUD)
-3. Opening balances
-4. Basic transaction recording
-5. Account ledger view
-6. Simple dashboard
+1. Account management (CRUD)
+2. Opening balances
+3. Basic transaction recording
+4. Account ledger view
+5. Simple dashboard
 
 ### Phase 2 - Enhanced
 1. Transaction categories/tags
@@ -312,10 +287,10 @@ opening_balances
 
 ## Summary
 
-This Personal Money Manager adapts traditional double-entry bookkeeping for individual users. It provides:
+This Personal Money Manager adapts traditional double-entry bookkeeping for personal use. It provides:
 
-- **Simplicity**: Easy interfaces for everyday transactions
+- **Simplicity**: Single-user, no login required, easy interfaces
 - **Accuracy**: Double-entry ensures balanced books
 - **Flexibility**: Customizable chart of accounts
 - **Insights**: Reports to understand spending and net worth
-- **Privacy**: User-isolated data with secure authentication
+- **Privacy**: Local-only data, runs on your machine
